@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>On Your Wave: Find Your Music Soulmate</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body {
+      background: #181825;
+      color: #fff;
+      font-family: 'Montserrat', sans-serif;
+      text-align: center;
+      margin: 0;
+      padding: 2em;
+    }
+    h1 {
+      color: #92D6FF;
+    }
+    .highlight {
+      color: #F388B1;
+    }
+    .spotify-btn {
+      background: #1DB954;
+      color: white;
+      border: none;
+      border-radius: 20px;
+      padding: 12px 24px;
+      font-size: 1.1em;
+      cursor: pointer;
+      margin-top: 1.5em;
+    }
+    .soulmate-score {
+      color: #FFD700;
+      font-size: 1.5em;
+      margin-top: 2em;
+    }
+    .artist-list {
+      margin: 2em auto;
+      font-size: 1.1em;
+      background: #23235b;
+      border-radius: 12px;
+      padding: 1em 2em;
+      max-width: 400px;
+      color: #caf0fa;
+      text-align: left;
+      box-shadow: 0 2px 8px #18182599;
+    }
+    a {
+      color: #a2ebea;
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <h1>On Your Wave</h1>
+  <p>Find your <span class="highlight">music soulmate</span> by matching your Spotify tastes!</p>
+  <button id="spotify-login" class="spotify-btn">Login with Spotify</button>
+  <div id="result" class="soulmate-score"></div>
+  <div id="artists" class="artist-list"></div>
+
+  <script>
+    // --- Config ---
+    const CLIENT_ID = "YOUR_SPOTIFY_CLIENT_ID"; // <-- Replace with your own!
+    const REDIRECT_URI = window.location.origin + window.location.pathname; // after login, come back here
+    const SCOPES = "user-top-read";
+
+    // --- Auth + Data ---
+    function loginWithSpotify() {
+      const url =
+        "https://accounts.spotify.com/authorize" +
+        "?response_type=token" +
+        "&client_id=" + encodeURIComponent(CLIENT_ID) +
+        "&scope=" + encodeURIComponent(SCOPES) +
+        "&redirect_uri=" + encodeURIComponent(REDIRECT_URI);
+      window.location = url;
+    }
+
+    document.getElementById('spotify-login').onclick = loginWithSpotify;
+
+    function readHashParams() {
+      const hash = window.location.hash.substring(1);
+      return hash.split('&').reduce(function(result, item) {
+          const parts = item.split('=');
+          result[parts[0]] = decodeURIComponent(parts[1]);
+          return result;
+      }, {});
+    }
+
+    function fetchTopArtists(token) {
+      fetch("https://api.spotify.com/v1/me/top/artists?limit=10", {
+        headers: { 'Authorization': 'Bearer ' + token }
+      })
+      .then(r => r.json())
+      .then(data => {
+        if (data.items && data.items.length > 0) {
+          let html = '<h2>Your Top Spotify Artists:</h2><ul>';
+          data.items.forEach(a => {
+            html += `<li><a href="${a.external_urls.spotify}" target="_blank">${a.name}</a></li>`;
+          });
+          html += '</ul>';
+          document.getElementById('artists').innerHTML = html;
+          document.getElementById('spotify-login').style.display = 'none';
+        } else {
+          document.getElementById('artists').innerHTML = '<p>No top artists found.</p>';
+        }
+      })
+      .catch(err => {
+        document.getElementById('artists').innerHTML = '<p>Error fetching artists. Make sure to login!</p>';
+      });
+    }
+
+    // --- On page load, check if logged in ---
+    window.onload = function() {
+      const params = readHashParams();
+      if (params.access_token) {
+        fetchTopArtists(params.access_token);
+        document.getElementById('result').textContent = "You're logged in! More features coming soon.";
+      }
+    };
+  </script>
+</body>
+</html>
